@@ -1,10 +1,257 @@
 # CIVIC EYE
 
-CIVIC EYE measures traffic flow and surfaces potential rider-level helmet violations for human review. It processes uploaded videos and images, local webcams, and RTSP camera streams. The dashboard presents actual observations and confirmed events from SQLite, with CSV, Excel and PDF exports.
+**Traffic Flow Analytics & Rider-Level Helmet Violation Detection System**
+
+![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.5%2B-EE4C2C?logo=pytorch&logoColor=white)
+![YOLO11](https://img.shields.io/badge/Ultralytics-YOLO11-00FFFF)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.49%2B-FF4B4B?logo=streamlit&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2F%20Transactions-003B57?logo=sqlite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose%20Ready-2496ED?logo=docker&logoColor=white)
+
+CIVIC EYE measures traffic flow and surfaces potential rider-level helmet violations for human review. It processes uploaded videos and images, local webcams, and RTSP camera streams. The Streamlit dashboard presents recorded observations and confirmed events from SQLite, with CSV, Excel (`.xlsx`), and PDF exports.
+
+---
+
+## Table of Contents
+
+- [System Architecture](#system-architecture)
+- [Detection & Violation Pipeline](#detection--violation-pipeline)
+- [Violation Confirmation State Machine](#violation-confirmation-state-machine)
+- [Database Schema](#database-schema)
+- [Default Thresholds & Parameters](#default-thresholds--parameters)
+- [Installation](#installation)
+- [Dashboard & Counting Modes](#dashboard--counting-modes)
+- [Models & Training Workflow](#models--training-workflow)
+- [Testing & Deployment](#testing--deployment)
+- [Project Structure](#project-structure)
+- [Known Limitations](#known-limitations)
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Inputs["Video & Image Sources"]
+        CAM["Local Webcam"]
+        RTSP["RTSP Stream"]
+        VID["Uploaded Video\n(MP4 / AVI / MOV / MKV)"]
+        IMG["Single Image\n(JPEG / PNG / WebP)"]
+    end
+
+    subgraph Core["Core Processing (core/)"]
+        DEV["Device Manager\n(CUDA / CPU fallback)"]
+        VP["Video Processor\n& Frame Sampling"]
+        PIPE["Detection Pipeline\n(Pipeline.process)"]
+        ASSOC["Rider Association\n(Lower-body overlap & proximity)"]
+        COUNT["Counting Engine\n(Tracks / Line / Zone)"]
+        VIOL["Violation Engine\n(Sliding window & cooldown)"]
+        EV["Event Manager\n(Evidence & Retention)"]
+    end
+
+    subgraph Models["Model Inference (models/)"]
+        VEH["Vehicle & Person Detector\n(YOLO11n / s / m)"]
+        TRK["Multi-Object Tracker\n(ByteTrack)"]
+        HEAD["Head Crop / Detector\n(Optional head_best.pt)"]
+        HELM["Helmet Classifier\n(helmet_best.pt)"]
+    end
+
+    subgraph Storage["Persistence (database/ & data/)"]
+        DB[("SQLite Database\ntraffic_ai.db")]
+        EVID[("Evidence Store\ndata/evidence/")]
+        OUT[("Annotated Exports\ndata/output/")]
+    end
+
+    subgraph UI["Streamlit Dashboard (dashboard/)"]
+        OV["Overview & Live Monitor"]
+        AN["Vehicle Analytics & Violations"]
+        REC["Evidence Records\n(Password Protected)"]
+        EXP["Reports & Exports\n(CSV / XLSX / PDF)"]
+    end
+
+    CAM & RTSP & VID --> VP --> PIPE
+    IMG --> PIPE
+    DEV --> PIPE
+    PIPE --> VEH --> TRK --> ASSOC
+    ASSOC --> COUNT
+    ASSOC --> HEAD --> HELM --> VIOL
+    VIOL --> EV
+    COUNT & VIOL --> DB
+    EV --> EVID
+    VP --> OUT
+    DB & EVID & OUT --> OV & AN & REC & EXP
+```
+
+---
+
+## Detection & Violation Pipeline
+
+Each frame passes through `Pipeline.process()` in `core/detection_pipeline.py` with automatic CUDA-to-CPU fallback (`_on_device`) if GPU memory is exhausted:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Src as Frame Source
+    participant Det as YOLO11 Vehicle/Person
+    participant Trk as ByteTrack
+    participant Assoc as RiderAssociation
+    participant Head as Head Crop / Detector
+    participant Helm as Helmet Classifier
+    participant Viol as ViolationEngine
+    participant Store as SQLite & Evidence
+
+    Src->>Det: Frame (imgsz=640, conf=0.35, iou=0.50)
+    Det->>Trk: Raw detections
+    Trk->>Assoc: Tracked vehicles & people
+    Assoc->>Assoc: Match riders to motorcycles via lower-body overlap & history
+    loop For each associated rider
+        Assoc->>Head: Extract upper rider / head crop
+        Head->>Helm: Evaluate crop (imgsz=256)
+        alt Low confidence or poor crop
+            Helm-->>Viol: UNKNOWN
+        else Helmet detected (>= 0.50)
+            Helm-->>Viol: HELMET
+        else No helmet detected (>= 0.65)
+            Helm-->>Viol: NO_HELMET
+        end
+        Viol->>Viol: Check sliding window (5 frames) & confirmation (>= 3)
+        opt Confirmed & outside cooldown (3s)
+            Viol->>Store: Save violation record & side-by-side evidence
+        end
+    end
+```
+
+---
+
+## Violation Confirmation State Machine
+
+To avoid false alerts from single-frame motion blur or brief occlusions, `ViolationEngine` requires repeated observations before recording a confirmed `NO_HELMET` event:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Observing: Rider associated with motorcycle
+
+    Observing --> UNKNOWN: Crop fails sharpness/size check\nor confidence < unknown_threshold (0.40)
+    Observing --> HELMET: Helmet confidence >= 0.50
+    Observing --> CandidateViolation: No-helmet confidence >= 0.65
+
+    UNKNOWN --> Observing: Next frame
+    HELMET --> Observing: Next frame
+
+    state CandidateViolation {
+        [*] --> SlidingWindow
+        SlidingWindow: Evaluate last 5 frames (helmet_window)
+        SlidingWindow: Count NO_HELMET frames
+    }
+
+    CandidateViolation --> Observing: < 3 NO_HELMET frames\nin window
+    CandidateViolation --> ConfirmedViolation: >= 3 NO_HELMET frames\n(confirmation_frames)
+
+    ConfirmedViolation --> Cooldown: Write SQLite violation\n& side-by-side evidence
+    Cooldown --> Observing: After cooldown_seconds (3s)
+```
+
+---
+
+## Database Schema
+
+All session metadata, tracked vehicles, rider classifications, confirmed violations, and counting events are stored in SQLite (`database/schema.sql`):
+
+```mermaid
+erDiagram
+    SESSIONS ||--o{ VEHICLES : records
+    SESSIONS ||--o{ RIDERS : records
+    SESSIONS ||--o{ VIOLATIONS : logs
+    SESSIONS ||--o{ DETECTION_EVENTS : emits
+
+    SESSIONS {
+        int id PK
+        text session_uuid UK
+        text source_type
+        text source_name
+        text camera_name
+        text start_time
+        text end_time
+        text processing_status
+        text selected_device
+    }
+
+    VEHICLES {
+        int id PK
+        int session_id FK
+        int tracking_id
+        text vehicle_type
+        text first_seen
+        text last_seen
+        real confidence
+    }
+
+    RIDERS {
+        int id PK
+        int session_id FK
+        int tracking_id
+        int vehicle_tracking_id
+        text first_seen
+        text last_seen
+        text helmet_status
+        real helmet_confidence
+    }
+
+    VIOLATIONS {
+        int id PK
+        int session_id FK
+        int vehicle_tracking_id
+        int rider_tracking_id
+        text violation_timestamp
+        real confidence
+        text evidence_path
+        text event_status
+    }
+
+    DETECTION_EVENTS {
+        int id PK
+        int session_id FK
+        int frame_number
+        text event_type
+        int tracking_id
+        real confidence
+        text created_at
+    }
+```
+
+---
+
+## Default Thresholds & Parameters
+
+Configured in `config/model_config.yaml` and tunable per session via **Model Configuration** and **System Settings**:
+
+```mermaid
+xychart-beta
+    title "Default Detection & Classification Thresholds (model_config.yaml)"
+    x-axis ["Vehicle Conf", "Unknown Thresh", "NMS IoU", "Helmet Conf", "No-Helmet Conf"]
+    y-axis "Score (0.0 - 1.0)" 0 --> 1.0
+    bar [0.35, 0.40, 0.50, 0.50, 0.65]
+```
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `vehicle_model` | `yolo11n.pt` | Shared detector for vehicles and people |
+| `helmet_model` | `weights/helmet_best.pt` | Two-class (`helmet`, `no_helmet`) classifier |
+| `head_model` | `weights/head_best.pt` | Optional head detector within upper rider crop |
+| `image_size` / `helmet_image_size` | `640` / `256` | Inference input sizes (px) |
+| `tracker` / `track_timeout` | `bytetrack.yaml` / `30` | Tracker config and max lost frames |
+| `confirmation_frames` / `helmet_window` | `3` / `5` | Minimum `NO_HELMET` hits within sliding window |
+| `cooldown_seconds` | `3` | Cooldown between repeated violation logs |
+| `evidence_retention_days` | `30` | Automatic pruning age for `data/evidence/` |
+
+---
 
 ## Installation
 
-Use Python 3.10 or 3.11. In Windows PowerShell, run these commands from the project root.
+Use **Python 3.10 or 3.11**.
+
+### Windows (PowerShell)
 
 ```powershell
 py -3.11 -m venv .venv
@@ -14,7 +261,7 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-On Linux, run the following.
+### Linux
 
 ```bash
 python3.11 -m venv .venv
@@ -25,45 +272,54 @@ cp .env.example .env
 python -m streamlit run app.py
 ```
 
-Open [localhost:8501](http://localhost:8501). For a CPU-only installation, install PyTorch and torchvision with `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu` before installing the project requirements. For NVIDIA, select your operating system and driver-compatible CUDA build in the [PyTorch installer](https://pytorch.org/get-started/locally/). Run its generated command in the project environment before installing the requirements. The settings page shows the selected device, CUDA availability and GPU name. Start with YOLO11n, a smaller image size and inference every frame on CPU, then adjust to fit the source and hardware.
+Open [http://localhost:8501](http://localhost:8501).
 
-## Architecture and workflow
+- **CPU-only PyTorch:** Install `torch` and `torchvision` from the CPU wheel index before `requirements.txt`:
+  ```bash
+  python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+  ```
+- **NVIDIA CUDA:** Use the driver-compatible command from the [PyTorch installer](https://pytorch.org/get-started/locally/) before installing `requirements.txt`. Check **System Settings** in the dashboard to verify CUDA availability and GPU selection.
 
-| Directory | Responsibility |
-| --- | --- |
-| `config/` | YAML defaults, validation and overrides |
-| `models/` | Ultralytics YOLO11 detections, ByteTrack, head crops and helmet predictions |
-| `core/` | Device selection, capture, data flow, rider association, counting and event confirmation |
-| `database/` | SQLite schema, transactions and session summaries |
-| `dashboard/` | Streamlit pages, Plotly charts and review tools |
-| `training/` | YOLO dataset preparation, training and evaluation |
-| `utils/` | Image handling, validation, annotation, exports and logging |
-| `tests/` | Synthetic unit tests and opt-in integration tests |
+---
 
-A shared vehicle model detects cars, trucks, buses, bicycles, motorcycles and people. ByteTrack assigns source-session IDs. The rider association uses lower-body overlap, relative position and recent associations to allow multiple riders on a bike. The helmet detector evaluates a head region for each reliable association. Low confidence, inadequate crop quality or missing helmet predictions lead to UNKNOWN. Confirmed NO_HELMET events require repeated observations and are stored individually by rider. Evidence joins the original source frame with its annotated copy.
+## Dashboard & Counting Modes
 
-## Dashboard and counting
+The application (`app.py`) exposes 10 pages:
 
-- **Dashboard Overview** shows counts, hardware, session status, compliance and recent confirmed events.
-- **Live Surveillance** accepts a local webcam index or an RTSP URL for a camera you can access. Enter a separate camera label for reports. Choose Balanced, Faster, More detail, or Custom live processing. Faster analyzes smaller images and fewer frames, which reduces CPU work but can miss brief helmet observations. Close other apps using the webcam, and use **Stop processing** to release it. RTSP reconnect attempts are bounded.
-- **Video Analysis** accepts MP4, AVI, MOV and MKV where the installed OpenCV backend can decode them. Accurate mode keeps up to 1280 pixels and uses a lower vehicle threshold to recover small motorcycles and riders in portrait traffic clips; it is slower on CPU. Balanced and Faster modes reduce the resolution or analyzed frames. Small, blurred heads may still be classified UNKNOWN and require review. The dashboard displays sampled frames and progress. The optional H.264 MP4 plays in the dashboard and can be downloaded. Original video browser playback depends on its codec.
-- **Image Analysis** accepts JPEG, PNG and WebP. It shows detections and potential violations for the uploaded image without creating traffic-session records.
-- **Vehicle Analytics** shows event totals, traffic flow, vehicle mix and line crossing direction. Charts aggregate recorded processing times in UTC.
-- **Helmet Violations** shows confirmed rider records and trends. Compliance uses helmet riders divided by reliably classified riders. Unknown riders are excluded from the denominator.
-- **Evidence Records** is protected by the `TRAFFIC_EVIDENCE_PASSWORD` environment variable. Set a strong password in `.env` and restart to enable review. Keep database and evidence directories accessible only to authorized local users. Review evidence before acting on it.
-- **Reports & Exports** exports actual session data and includes a chart in the PDF. **Model Configuration** and **System Settings** apply overrides to the current browser session. Edit `config/model_config.yaml` for persistent defaults.
+1. **Dashboard Overview** — Session status, hardware info, aggregate counts, compliance rate, and recent confirmed events.
+2. **Live Surveillance** — Local webcam index or RTSP URL with **Balanced**, **Faster**, **More detail**, or **Custom** presets and bounded RTSP reconnects.
+3. **Video Analysis** — MP4, AVI, MOV, and MKV processing with sampled frame previews, progress tracking, and downloadable H.264 annotated MP4 output.
+4. **Image Analysis** — Single-image inspection (JPEG, PNG, WebP) without creating traffic-session database records.
+5. **Vehicle Analytics** — Event totals, UTC-aggregated traffic flow, vehicle mix, and line-crossing direction charts.
+6. **Helmet Violations** — Confirmed rider records and compliance trends (`HELMET / (HELMET + NO_HELMET)`, excluding `UNKNOWN`).
+7. **Evidence Records** — Side-by-side original + annotated frames, protected by `TRAFFIC_EVIDENCE_PASSWORD` in `.env`.
+8. **Reports & Exports** — Actual session exports to CSV, Excel (`.xlsx`), and PDF (with embedded charts).
+9. **Model Configuration** — Live session overrides for model paths and confidence thresholds.
+10. **System Settings** — Processing presets, device selection, and evidence retention controls.
 
-Choose unique tracks, line crossing, or zone entry before starting a video or live source. Coordinates are normalized from 0 to 1, with the origin at the top left. The positive direction is the side with positive signed cross product of the directed line and the point. Line mode counts once per track and direction. Zone mode counts each track once, including tracks first seen inside the zone. Use distinct points in polygon order.
+### Counting Modes
 
-Evidence is stored by UTC date in `data/evidence`. Retention is applied when the capture or evidence page runs, and SQLite retains metadata after an image expires.
+Choose a counting mode before starting a video or live source (coordinates normalized `[0, 1]` from top-left):
 
-## Models and training
+- **Unique tracks:** Counts each distinct tracked object once per session.
+- **Line crossing:** Counts once per track and crossing direction using the signed cross product of the directed line and object position.
+- **Zone entry:** Counts each track once upon entering (or appearing inside) a defined polygon.
 
-Official `yolo11n.pt`, `yolo11s.pt`, or `yolo11m.pt` can be placed in the project root or `weights/` and selected in the YAML. With the default model name, the app also checks `weights/` before downloading official YOLO11n weights on first use. A custom detector must use the supported vehicle and person class names. The COCO motorcycle class covers motorcycles and scooters. Separate scooter classification needs a specialized model.
+---
 
-Supply `weights/helmet_best.pt` trained for the `helmet` and `no_helmet` classes. The optional `weights/head_best.pt` detects `head` within the upper portion of the rider crop. Without head weights, the application uses the upper rider crop with minimum size and sharpness checks. Obtain checkpoints from sources you trust. Training data and specialized weights are supplied separately.
+## Models & Training Workflow
 
-Use a dataset layout with `data.yaml`, `images/train`, `images/val`, `images/test` and corresponding `labels/` directories. For a dataset YAML at the dataset root, use this configuration.
+```mermaid
+flowchart LR
+    RAW["Raw Datasets\n(Helmet / Head)"] --> PREP["training/prepare_dataset.py\n(train / val / test split)"]
+    PREP --> TR_HELM["training/train_helmet.py\n(helmet, no_helmet)"]
+    PREP --> TR_HEAD["training/train_head.py\n(optional head)"]
+    TR_HELM & TR_HEAD --> VAL["training/validate_model.py"]
+    VAL --> EVAL["training/evaluate_model.py\n(Precision, Recall, F1, mAP)"]
+    EVAL --> W["weights/helmet_best.pt\nweights/head_best.pt"]
+```
+
+Expected dataset layout (`data.yaml` at dataset root):
 
 ```yaml
 path: .
@@ -75,9 +331,9 @@ names:
   1: no_helmet
 ```
 
-Use head-region images for helmet training and upper rider crops for optional head training. Label each visible head accurately and keep camera scenes separated across splits. Use an empty label file for a negative image. Record dataset licenses and attribution as described in `datasets/README.md`.
+Training and evaluation commands:
 
-```shell
+```bash
 python -m training.prepare_dataset --data datasets/helmet_dataset/data.yaml
 python -m training.train_helmet --epochs 100 --batch 16 --imgsz 640 --patience 20 --lr 0.001
 python -m training.train_head --data datasets/head_dataset/data.yaml
@@ -85,16 +341,50 @@ python -m training.validate_model --weights weights/helmet_best.pt
 python -m training.evaluate_model --weights weights/helmet_best.pt --split test
 ```
 
-Copy the best checkpoint reported by training into `weights/helmet_best.pt` or `weights/head_best.pt`. Evaluation prints precision, recall, F1, mAP50 and mAP50-95 and saves confusion-matrix plots. Tune thresholds against a labeled validation dataset that reflects the operating cameras.
+- Place official `yolo11n.pt`, `yolo11s.pt`, or `yolo11m.pt` in the project root or `weights/` (default `yolo11n.pt` auto-downloads if absent).
+- Supply `weights/helmet_best.pt` (and optionally `weights/head_best.pt`). Without `head_best.pt`, the pipeline falls back to upper-rider cropping with minimum size and sharpness checks.
 
-## Testing and deployment
+---
 
-Run `python -m pytest -v`. Integration tests activate when `TRAFFIC_TEST_VEHICLE_WEIGHTS` and `TRAFFIC_TEST_VIDEO` point to local test assets. Set `TRAFFIC_TEST_HELMET_WEIGHTS` to verify a specialized checkpoint. Test videos should supply at least three readable frames.
+## Testing & Deployment
 
-Run `docker compose up --build` for the optional CPU container. Compose binds the dashboard to loopback and mounts the database, evidence, output and weights directories. Webcam passthrough is host-specific. RTSP must be reachable from the container. GPU containers require the NVIDIA Container Toolkit, a compatible CUDA PyTorch image and explicit GPU allocation. Use OS or infrastructure access controls before exposing any deployment beyond loopback.
+### Running Tests
 
-## Known limitations
+```bash
+python -m pytest -v
+```
 
-Track IDs are session-scoped and may change after occlusion. Geometry-based rider association and evidence cooldown can be ambiguous in dense traffic. Camera perspective, sharpness, lighting and frame skipping affect accuracy. Helmet detection needs representative data and calibrated weights. The annotated MP4 contains video frames without source audio. The current live view shows the latest processed frame and its detections.
+Integration tests activate when `TRAFFIC_TEST_VEHICLE_WEIGHTS` and `TRAFFIC_TEST_VIDEO` point to local test assets (optionally `TRAFFIC_TEST_HELMET_WEIGHTS`).
 
-Potential future work includes calibrating rider association per camera, benchmarking dense traffic scenes, and adding operator review workflows for deployments that need managed accounts.
+### Docker Compose
+
+```bash
+docker compose up --build
+```
+
+`docker-compose.yml` binds `127.0.0.1:8501:8501` and mounts `./data/database`, `./data/evidence`, `./data/output`, and `./weights`. GPU containers require the NVIDIA Container Toolkit and a CUDA-enabled PyTorch base image.
+
+---
+
+## Project Structure
+
+| Directory | Responsibility |
+| --- | --- |
+| `config/` | YAML defaults (`model_config.yaml`), validation, and runtime settings (`settings.py`) |
+| `models/` | YOLO11 vehicle/person detection, ByteTrack wrapper, head cropping, and helmet classification |
+| `core/` | Device selection, capture, `Pipeline`, rider association, counting, and violation confirmation |
+| `database/` | SQLite schema (`schema.sql`), transactions, and session queries (`db_manager.py`) |
+| `dashboard/` | Streamlit pages, Plotly visualizations, and evidence review tools |
+| `training/` | Dataset preparation, Kaggle/EdgeVision helpers, training, validation, and evaluation |
+| `utils/` | Image/video helpers, validators, annotation drawing, exports, and logging |
+| `tests/` | Unit tests and opt-in integration tests |
+
+---
+
+## Known Limitations
+
+- Track IDs are session-scoped and may reset after extended occlusion.
+- Geometry-based rider association and cooldowns can be ambiguous in dense, overlapping traffic.
+- Camera perspective, motion blur, lighting, and `frame_skip` directly impact classification accuracy; low-quality crops default to `UNKNOWN`.
+- Annotated MP4 exports contain video frames without source audio.
+- Set a strong `TRAFFIC_EVIDENCE_PASSWORD` in `.env` and restrict OS/network access before exposing any deployment beyond loopback.
