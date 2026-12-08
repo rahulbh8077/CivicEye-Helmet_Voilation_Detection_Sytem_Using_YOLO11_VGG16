@@ -46,14 +46,14 @@ html, body, [data-testid="stApp"] { font-family: 'DM Sans', sans-serif; }
 }
 [data-testid="stSidebar"] [role="radiogroup"] label > div { width: 100%; }
 [data-testid="stSidebar"] [role="radiogroup"] label > div > div:first-child { display: none; }
-[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #171c24; }
-[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] { background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(52, 211, 153, 0.06)); border-color: rgba(56, 189, 248, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 14px rgba(56, 189, 248, 0.12); }
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #181a1d; color: #f1f0ec; }
+[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] { background: #222427; border-color: #f1f0ec; box-shadow: inset 0 1px 0 #ffffff55, 0 0 12px #ffffff1f; }
 [data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"]::before {
-  content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: linear-gradient(180deg, #38bdf8, #34d399);
+  content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: #f1f0ec;
 }
-[data-testid="stSidebar"] [role="radiogroup"] label:focus-within { outline: 1px solid #38bdf8; outline-offset: 1px; }
+[data-testid="stSidebar"] [role="radiogroup"] label:focus-within { outline: 1px solid #d5d4ce; outline-offset: 1px; }
 [data-testid="stSidebar"] [role="radiogroup"] label p { margin: 0; font-size: .83rem; font-weight: 500; color: #a6a8aa; }
-[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] p { color: #f8fafc; font-weight: 700; }
+[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] p { color: #f1f0ec; font-weight: 700; }
 .block-container { max-width: 1500px; padding: 2.3rem 2rem 3rem; }
 h1, h2, h3 { font-family: Manrope, sans-serif; color: #f1f0ec; letter-spacing: -.035em; }
 [data-testid="stCaptionContainer"], .stCaption { color: #a5a6a5; }
@@ -71,32 +71,28 @@ div[data-testid="stPlotlyChart"] { border: 1px solid #f1f0ec; border-radius: 9px
 .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] { background: #deddd7; color: #111315; border: 1px solid #deddd7; }
 .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover { background: #f1f0ec; color: #08090a; }
 div[data-baseweb="select"] > div, div[data-baseweb="input"] > div, textarea { background: #191b1e !important; border-color: #484a4c !important; border-radius: 6px !important; }
-.ti-brand { display: flex; align-items: center; gap: .78rem; margin: .15rem .45rem 1.75rem; padding-bottom: 1.25rem; border-bottom: 1px solid #262e3a; }
-.ti-mark { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 9px; background: linear-gradient(145deg, #121c2b, #0d131d); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 16px rgba(56, 189, 248, 0.18); flex-shrink: 0; }
-.ti-brand-name { font-family: Manrope, sans-serif; font-size: .96rem; font-weight: 800; letter-spacing: .12em; line-height: 1.05; background: linear-gradient(120deg, #f8fafc 10%, #38bdf8 60%, #34d399 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.ti-brand-sub { color: #94a3b8; font-size: .52rem; font-weight: 700; letter-spacing: .08em; margin-top: .32rem; line-height: 1.25; }
+.ti-brand { display: flex; align-items: center; gap: .75rem; margin: .15rem .45rem 1.5rem; padding-bottom: 1.2rem; border-bottom: 1px solid #303236; }
+.ti-mark { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #f1f0ec; border-radius: 7px; background: #17191b; box-shadow: inset 0 1px 0 #ffffff66, 0 0 12px #ffffff1f; flex-shrink: 0; }
+.ti-brand-name { font-family: Manrope, sans-serif; font-size: .95rem; font-weight: 800; letter-spacing: .12em; line-height: 1.05; color: #f1f0ec; }
+.ti-brand-sub { color: #989a9b; font-size: .52rem; font-weight: 700; letter-spacing: .08em; margin-top: .32rem; line-height: 1.25; }
 .ce-intro { position: fixed; inset: 0; z-index: 999999; display: grid; place-items: center;
-  background: radial-gradient(circle at 50% 42%, #132038 0%, #090e18 55%, #05070b 100%);
+  background: radial-gradient(circle at 50% 42%, #181a1e 0%, #0b0c0e 55%, #050607 100%);
   pointer-events: all; animation: ce-exit 2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .ce-intro-inner { position: relative; display: flex; flex-direction: column; align-items: center;
   gap: .85rem; padding: 2.5rem 3rem; overflow: hidden; text-align: center; }
-.ce-intro-mark { width: 112px; height: 112px; filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.35)); }
+.ce-intro-mark { width: 112px; height: 112px; filter: drop-shadow(0 0 18px rgba(241, 240, 236, 0.16)); }
 .ce-intro-mark .ce-eye { transform-box: fill-box; transform-origin: center;
   animation: ce-blink 1.2s ease-in-out .15s forwards; }
-.ce-intro-word { font: 800 clamp(2.1rem, 7vw, 4.4rem)/1 Manrope, sans-serif;
-  letter-spacing: .24em; padding-left: .24em; white-space: nowrap;
-  background: linear-gradient(120deg, #f8fafc 0%, #38bdf8 48%, #34d399 100%);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.ce-intro-line { height: 2px; width: 100%; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, #38bdf8, #34d399, transparent); }
-.ce-intro-sub { color: #cbd5e1; font: 700 .72rem/1.4 'DM Sans',sans-serif;
-  letter-spacing: .24em; text-transform: uppercase; }
-.ce-intro-progress { width: 200px; height: 3px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); overflow: hidden; margin-top: .35rem; }
+.ce-intro-word { color: #f1f0ec; font: 800 clamp(2.1rem, 7vw, 4.4rem)/1 Manrope, sans-serif;
+  letter-spacing: .24em; padding-left: .24em; white-space: nowrap; }
+.ce-intro-line { height: 1px; width: 100%; background: linear-gradient(90deg, transparent, #d5d4ce, transparent); }
+.ce-intro-sub { color: #b5b6b3; font: 700 .7rem/1.4 'DM Sans',sans-serif;
+  letter-spacing: .22em; text-transform: uppercase; }
+.ce-intro-progress { width: 180px; height: 2px; border-radius: 999px; background: rgba(213, 212, 206, 0.18); overflow: hidden; margin-top: .35rem; }
 .ce-intro-progress::after { content: ""; display: block; height: 100%; width: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, #38bdf8, #34d399); transform: scaleX(0); transform-origin: left;
+  background: #f1f0ec; transform: scaleX(0); transform-origin: left;
   animation: ce-load 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-.ce-intro-sweep { position: absolute; inset: 0; width: 26%;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.25), rgba(52, 211, 153, 0.18), transparent);
+.ce-intro-sweep { position: absolute; inset: 0; width: 24%; background: #f1f0ec; opacity: .14;
   transform: translateX(-180%) skewX(-20deg); animation: ce-sweep .9s ease-in-out .45s forwards; }
 .ce-ready { display: none; }
 @keyframes ce-sweep { to { transform: translateX(650%) skewX(-20deg); } }
@@ -106,16 +102,16 @@ div[data-baseweb="select"] > div, div[data-baseweb="input"] > div, textarea { ba
 @keyframes ce-exit { 0%,80% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; pointer-events: none; } }
 @media (prefers-reduced-motion: reduce) { .ce-intro { display: none; } }
 .ti-nav-label { margin: 0 .65rem .6rem; color: #76797b; font-size: .61rem; font-weight: 700; letter-spacing: .18em; }
-.ti-footer { border-top: 1px solid #262e3a; color: #a4a6a6; font-size: .7rem; padding: 1rem .55rem; margin-top: 1.6rem; }
-.ti-footer-dot, .ti-status-dot { display: inline-block; width: 7px; height: 7px; background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.7); border-radius: 50%; margin-right: .45rem; vertical-align: middle; }
+.ti-footer { border-top: 1px solid #303236; color: #a4a6a6; font-size: .7rem; padding: 1rem .55rem; margin-top: 1.6rem; }
+.ti-footer-dot, .ti-status-dot { display: inline-block; width: 6px; height: 6px; background: #c5c5bf; border-radius: 50%; margin-right: .45rem; vertical-align: middle; }
 .ti-footer-version { display: block; color: #6e7173; font-size: .65rem; margin-top: .42rem; letter-spacing: .08em; }
 .ti-page-header { display: flex; align-items: end; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #303236; padding: .12rem 0 1.1rem; margin-bottom: 1.25rem; }
-.ti-breadcrumb { color: #38bdf8; font-size: .66rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+.ti-breadcrumb { color: #858789; font-size: .66rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
 .ti-page-header h1 { font-size: clamp(1.42rem, 2.3vw, 1.85rem); margin: .4rem 0 .15rem; font-weight: 700; }
 .ti-page-sub { color: #a5a6a5; font-size: .78rem; }
-.ti-page-meta { color: #cbd5e1; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-.ti-hero { background: linear-gradient(135deg, #111827 0%, #141619 60%, #0f1b24 100%); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 9px; padding: 1.15rem 1.4rem; margin: .15rem 0 1.15rem; }
-.ti-hero-kicker { color: #38bdf8; font-size: .66rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+.ti-page-meta { color: #b5b6b3; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.ti-hero { background: #141619; border: 1px solid #f1f0ec; border-radius: 9px; padding: 1.15rem 1.4rem; margin: .15rem 0 1.15rem; }
+.ti-hero-kicker { color: #c7c7c1; font-size: .65rem; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
 .ti-hero h2 { margin: .3rem 0 .2rem; font-size: 1.22rem; font-weight: 700; }
 .ti-hero p { margin: 0; color: #a5a6a5; font-size: .8rem; }
 .ti-section-title { color: #e8e7e2; font-family: Manrope, sans-serif; font-size: .91rem; font-weight: 700; margin: 1.3rem 0 .55rem; }
@@ -140,21 +136,11 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div {
 
 
 def brand():
-    st.sidebar.markdown(f'<div class="ti-brand"><div class="ti-mark">{_mark(22)}</div><div><div class="ti-brand-name">CIVIC EYE</div><div class="ti-brand-sub">HELMET VIOLATION DETECTION SYSTEM</div></div></div><div class="ti-nav-label">WORKSPACE</div>', unsafe_allow_html=True)
+    st.sidebar.markdown(f'<div class="ti-brand"><div class="ti-mark">{_mark(22)}</div><div><div class="ti-brand-name">CIVIC EYE</div><div class="ti-brand-sub">HELMET VIOLATION DETECTION SYSTEM</div></div></div><div class="ti-nav-label">NAVIGATION</div>', unsafe_allow_html=True)
 
 
 def _mark(size):
-    gid = f"ceGrad{size}"
-    return (
-        f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" fill="none" aria-hidden="true">'
-        f'<defs><linearGradient id="{gid}" x1="0%" y1="0%" x2="100%" y2="100%">'
-        f'<stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#34d399"/>'
-        f'</linearGradient></defs>'
-        f'<circle cx="50" cy="50" r="40" stroke="url(#{gid})" stroke-width="3.5"/>'
-        f'<g class="ce-eye"><path d="M7 50c12-17 26-26 43-26s31 9 43 26C81 67 67 76 50 76S19 67 7 50Z" stroke="#f8fafc" stroke-width="4"/>'
-        f'<circle cx="50" cy="50" r="14" stroke="url(#{gid})" stroke-width="4"/>'
-        f'<circle cx="50" cy="50" r="5" fill="#34d399"/></g></svg>'
-    )
+    return f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" fill="none" aria-hidden="true"><circle cx="50" cy="50" r="40" stroke="#d5d4ce" stroke-width="3"/><g class="ce-eye"><path d="M7 50c12-17 26-26 43-26s31 9 43 26C81 67 67 76 50 76S19 67 7 50Z" stroke="#f1f0ec" stroke-width="4"/><circle cx="50" cy="50" r="14" stroke="#f1f0ec" stroke-width="4"/><circle cx="50" cy="50" r="5" fill="#d5d4ce"/></g></svg>'
 
 
 def intro():
@@ -180,7 +166,7 @@ def style_chart(fig: go.Figure):
     fig.update_layout(template="plotly_dark", paper_bgcolor=COLORS["surface"],
         plot_bgcolor=COLORS["surface"], font=dict(family="DM Sans, sans-serif", color=COLORS["muted"], size=11),
         title_font=dict(size=14, color=COLORS["text"]),
-        colorway=["#38bdf8", "#34d399", "#a78bfa", "#f59e0b", "#f43f5e", "#94a3b8"],
+        colorway=[COLORS["platinum"], COLORS["silver"], COLORS["slate"], "#54585c"],
         margin=dict(l=20, r=20, t=44, b=20), legend=dict(bgcolor="rgba(0,0,0,0)"),
         hoverlabel=dict(bgcolor=COLORS["elevated"], font_color=COLORS["text"]),
     )
