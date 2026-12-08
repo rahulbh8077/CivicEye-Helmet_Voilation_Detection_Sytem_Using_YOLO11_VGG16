@@ -81,7 +81,18 @@ def evidence_allowed():
 
 
 def main():
-    st.set_page_config("CIVIC EYE | Intelligent Traffic Surveillance", layout="wide", initial_sidebar_state="expanded")
+    st.set_page_config(
+        page_title="CIVIC EYE | Helmet Violation Detection System",
+        page_icon="🛡️",
+        layout="wide",
+        initial_sidebar_state="expanded",
+        menu_items={
+            "About": (
+                "CIVIC EYE — Real-time Helmet Violation Detection & Traffic Flow Analytics "
+                "powered by YOLO11, ByteTrack, PyTorch, OpenCV, and Streamlit."
+            )
+        },
+    )
     load_dotenv(ROOT / ".env")
     theme.apply()
     theme.intro()

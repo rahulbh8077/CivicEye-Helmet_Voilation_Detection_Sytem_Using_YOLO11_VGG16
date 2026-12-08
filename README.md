@@ -1,6 +1,6 @@
-# CIVIC EYE
+# CIVIC EYE — Helmet Violation Detection System
 
-**Traffic Flow Analytics & Rider-Level Helmet Violation Detection System**
+**Real-Time Traffic Flow Analytics & Two-Wheeler Rider Helmet Violation Detection using YOLO11, ByteTrack, PyTorch, OpenCV, and Streamlit**
 
 ![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.5%2B-EE4C2C?logo=pytorch&logoColor=white)
@@ -9,7 +9,14 @@
 ![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2F%20Transactions-003B57?logo=sqlite&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose%20Ready-2496ED?logo=docker&logoColor=white)
 
-CIVIC EYE measures traffic flow and surfaces potential rider-level helmet violations for human review. It processes uploaded videos and images, local webcams, and RTSP camera streams. The Streamlit dashboard presents recorded observations and confirmed events from SQLite, with CSV, Excel (`.xlsx`), and PDF exports.
+**CIVIC EYE** is an end-to-end computer vision and traffic surveillance platform for **automated motorcycle helmet violation detection**, **multi-object vehicle tracking**, and **traffic flow counting**. It processes uploaded videos, single images, local webcams, and live RTSP IP camera streams, storing verified observations and side-by-side visual evidence in SQLite with **CSV, Excel (`.xlsx`), and PDF** reporting.
+
+### Key Highlights
+
+- **Multi-Source Inference:** Supports live webcams, RTSP streams, batch video files (`MP4`, `AVI`, `MOV`, `MKV`), and single-image inspection (`JPEG`, `PNG`, `WebP`).
+- **Rider-to-Motorcycle Association:** Geometrically pairs riders and pillion passengers with motorcycles using lower-body overlap and temporal tracking history.
+- **Temporal Violation Confirmation:** Uses a sliding-window (`helmet_window`) confirmation threshold (`confirmation_frames`) and cooldown to minimize false positives.
+- **Interactive Analytics & Exports:** 10-page dark-themed Streamlit dashboard with Plotly charts, password-protected evidence review, and CSV/Excel/PDF exports.
 
 ---
 
@@ -36,7 +43,7 @@ Side-by-side **Image Analysis** results from the dashboard showing motorcycle de
 
 | Front-Facing Rider (`Image_00003.jpg`) | Rear-Facing Rider (`Image_00063.jpg`) |
 | --- | --- |
-| ![Image Analysis Sample 1](assets/docs/image-analysis-sample-1.jpg) | ![Image Analysis Sample 2](assets/docs/image-analysis-sample-2.jpg) |
+| ![CIVIC EYE front-facing motorcycle rider helmet detection result using YOLO11](assets/docs/image-analysis-sample-1.jpg) | ![CIVIC EYE rear-facing motorcycle rider helmet detection result using YOLO11](assets/docs/image-analysis-sample-2.jpg) |
 
 ---
 
