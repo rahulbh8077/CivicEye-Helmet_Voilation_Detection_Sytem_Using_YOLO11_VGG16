@@ -15,6 +15,7 @@ CIVIC EYE measures traffic flow and surfaces potential rider-level helmet violat
 
 ## Table of Contents
 
+- [Sample Image Analysis](#sample-image-analysis)
 - [System Architecture](#system-architecture)
 - [Detection & Violation Pipeline](#detection--violation-pipeline)
 - [Violation Confirmation State Machine](#violation-confirmation-state-machine)
@@ -26,6 +27,16 @@ CIVIC EYE measures traffic flow and surfaces potential rider-level helmet violat
 - [Testing & Deployment](#testing--deployment)
 - [Project Structure](#project-structure)
 - [Known Limitations](#known-limitations)
+
+---
+
+## Sample Image Analysis
+
+Side-by-side **Image Analysis** results from the dashboard showing motorcycle detection, rider association, and helmet classification (`HELMET`):
+
+| Front-Facing Rider (`Image_00003.jpg`) | Rear-Facing Rider (`Image_00063.jpg`) |
+| --- | --- |
+| ![Image Analysis Sample 1](assets/docs/image-analysis-sample-1.jpg) | ![Image Analysis Sample 2](assets/docs/image-analysis-sample-2.jpg) |
 
 ---
 
