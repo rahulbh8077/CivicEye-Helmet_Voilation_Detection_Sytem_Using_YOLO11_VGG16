@@ -1,0 +1,13 @@
+services:
+  monitor:
+    build: .
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      TRAFFIC_EVIDENCE_PASSWORD: ${TRAFFIC_EVIDENCE_PASSWORD:-}
+      OPENCV_LOG_LEVEL: SILENT
+    volumes:
+      - ./data/database:/app/data/database
+      - ./data/evidence:/app/data/evidence
+      - ./data/output:/app/data/output
+      - ./weights:/app/weights

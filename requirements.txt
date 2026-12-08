@@ -1,0 +1,17 @@
+ultralytics>=8.4,<8.5
+torch>=2.5,<3
+torchvision>=0.20,<1
+opencv-python>=4.10,<5
+imageio-ffmpeg>=0.6,<1
+numpy>=1.26,<3
+pandas>=2.2,<4
+streamlit>=1.49,<2
+plotly>=6,<8
+Pillow>=11,<13
+PyYAML>=6,<7
+python-dotenv>=1,<2
+openpyxl>=3.1,<4
+reportlab>=4.2,<5
+tqdm>=4.66,<5
+lap>=0.5,<1
+pytest>=8,<10

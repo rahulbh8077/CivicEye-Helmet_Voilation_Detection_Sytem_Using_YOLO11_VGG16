@@ -1,0 +1,14 @@
+[global]
+developmentMode = false
+
+[theme]
+base = "dark"
+primaryColor = "#D5D4CE"
+backgroundColor = "#08090A"
+secondaryBackgroundColor = "#141619"
+textColor = "#F1F0EC"
+font = "sans serif"
+
+[server]
+address = "127.0.0.1"
+maxUploadSize = 200

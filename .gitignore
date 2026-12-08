@@ -1,0 +1,15 @@
+.venv/
+.runtime/
+.env
+__pycache__/
+.pytest_cache/
+data/*/*
+!data/*/.gitkeep
+logs/*
+!logs/.gitkeep
+weights/*
+!weights/README.md
+datasets/*
+!datasets/README.md
+runs/
+*.pt

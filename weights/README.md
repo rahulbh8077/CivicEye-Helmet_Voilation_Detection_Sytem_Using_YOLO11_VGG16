@@ -1,0 +1,1 @@
+Place trusted trained detection checkpoints here. The default helmet checkpoint is helmet_best.pt with labels helmet and no_helmet. The optional head checkpoint is head_best.pt with label head. The default vehicle model fetches official YOLO11n weights on first inference if no local copy is present.

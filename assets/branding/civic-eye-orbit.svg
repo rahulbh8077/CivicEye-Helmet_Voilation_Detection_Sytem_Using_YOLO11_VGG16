@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <title>CIVIC EYE — Orbit mark</title>
+  <rect width="240" height="240" rx="46" fill="#101214"/>
+  <rect x="1" y="1" width="238" height="238" rx="45" stroke="#666A6B" stroke-width="2"/>
+  <circle cx="120" cy="120" r="74" stroke="#D5D4CE" stroke-width="5"/>
+  <path d="M40 120c21-31 47-47 80-47s59 16 80 47c-21 31-47 47-80 47s-59-16-80-47Z" stroke="#F1F0EC" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="120" cy="120" r="24" stroke="#F1F0EC" stroke-width="6"/>
+  <circle cx="120" cy="120" r="8" fill="#D5D4CE"/>
+  <path d="M120 31v18M120 191v18M31 120h18M191 120h18" stroke="#A5A8AC" stroke-width="4" stroke-linecap="round"/>
+</svg>

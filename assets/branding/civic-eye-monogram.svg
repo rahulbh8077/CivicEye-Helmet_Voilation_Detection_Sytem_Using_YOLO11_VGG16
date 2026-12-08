@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <title>CIVIC EYE — CE monogram</title>
+  <rect width="240" height="240" rx="46" fill="#101214"/>
+  <rect x="1" y="1" width="238" height="238" rx="45" stroke="#666A6B" stroke-width="2"/>
+  <path d="M117 71a59 59 0 1 0 0 98" stroke="#F1F0EC" stroke-width="14" stroke-linecap="square"/>
+  <path d="M153 71h37M153 120h28M153 169h37M153 71v98" stroke="#D5D4CE" stroke-width="14" stroke-linecap="square"/>
+  <circle cx="111" cy="120" r="7" fill="#D5D4CE"/>
+</svg>

@@ -1,0 +1,10 @@
+.git
+.venv
+.runtime
+.env
+data
+datasets
+logs
+weights
+runs
+**/__pycache__
